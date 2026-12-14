@@ -49,6 +49,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
   <p class="sub">Write a script, then read it while you record.</p>
   <div class="hero">
     <button class="btn pri" id="newBtn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New script</button>
+    <button class="btn pri" id="aiBtn"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>Write with AI</button>
     <button class="btn" id="quickBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg>Record without script</button>
   </div>
   <div class="list" id="list"></div>
@@ -69,6 +70,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
   <div class="bar">
     <button class="ic" id="edBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
     <input id="tTitle" placeholder="Script title" dir="auto">
+    <button class="ic" id="edAi" aria-label="Edit with AI"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></button>
     <button class="ic" id="edDel" aria-label="Delete script"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
   </div>
   <textarea id="tText" dir="auto" placeholder="اكتب السكريبت هنا… / Type or paste your script here…"></textarea>
@@ -77,6 +79,66 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
     <label class="btn" for="txtFile"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Import .txt</label>
     <input type="file" id="txtFile" accept=".txt,text/plain" hidden>
     <button class="btn pri" id="edRec"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg>Record</button>
+  </div>
+</section>
+
+<!-- AI WRITER -->
+<style>
+.fld{margin:0 0 14px}
+.fld>span{display:block;font-weight:600;margin:0 2px 6px}
+.in{width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:16px;outline:none;unicode-bidi:plaintext;text-align:start}
+.in:focus{border-color:var(--acc)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{min-height:42px;padding:0 14px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:15px;font-weight:600}
+.chips button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+#wOut{min-height:38vh;font-size:18px;line-height:1.7;resize:vertical}
+#wOutBox{display:none;margin-top:6px}
+#wStatus{color:var(--mute);font-size:14px;margin:8px 2px}
+#wStatus.bad{color:#ff9b85}
+#keyBox{display:none;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:16px}
+#keyBox.on{display:block}
+#keyBox p{color:var(--mute);font-size:14px;margin:6px 0 10px}
+#keyBox a{color:var(--acc)}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}
+.chk input{width:22px;height:22px;accent-color:var(--acc)}
+#pasteHelp{display:none;background:#1f2a22;border:1px solid #2f4a37;border-radius:14px;padding:12px 14px;font-size:14px;margin:10px 0}
+</style>
+<section id="writer" class="screen">
+  <div class="bar">
+    <button class="ic" id="wBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <b style="font-size:20px;flex:1">Write with AI</b>
+    <button class="ic" id="wKeyBtn" aria-label="AI settings"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg></button>
+  </div>
+
+  <div id="keyBox">
+    <b>AI settings</b>
+    <p>Paste your Claude API key to write scripts right here. Get one at <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. API use is paid per script, separate from your Claude subscription. The key is kept only on this phone.<br>No key? The app copies a ready-made prompt for you to paste into the Claude app.</p>
+    <label class="fld"><span>API key</span><input id="kKey" class="in" type="password" placeholder="sk-ant-..." autocomplete="off" dir="ltr"></label>
+    <div class="fld"><span>Model</span><div class="chips" id="kModel"></div></div>
+    <label class="fld"><span>About you / your channel</span><textarea id="kAbout" class="in" rows="3" dir="auto"></textarea></label>
+    <button class="btn" id="kDone" style="width:100%">Done</button>
+  </div>
+
+  <div id="wForm">
+    <label class="fld"><span>What is the video about?</span><textarea id="wTopic" class="in" rows="3" dir="auto" placeholder="e.g. How to order food at a koshary shop / إزاي تقول 'وحشتني' بالمصري"></textarea></label>
+    <div class="fld"><span>Language</span><div class="chips" data-g="lang"></div></div>
+    <div class="fld"><span>Length</span><div class="chips" data-g="len"></div></div>
+    <div class="fld"><span>Style</span><div class="chips" data-g="style"></div></div>
+    <label class="chk"><input type="checkbox" id="wHook" checked>Strong hook at the start + call to action at the end</label>
+  </div>
+  <button class="btn pri" id="wGo" style="width:100%;margin-top:6px">✨ Write script</button>
+  <div id="pasteHelp">Prompt copied. Open the Claude app, paste it, then copy Claude's answer and paste it in the box below.<br><a href="https://claude.ai/new" target="_blank" rel="noopener" style="color:var(--ok);font-weight:700">Open Claude →</a></div>
+  <div id="wStatus"></div>
+
+  <div id="wOutBox">
+    <input id="wTitle" class="in" placeholder="Title" dir="auto" style="margin-bottom:8px;font-weight:700">
+    <textarea id="wOut" class="in" dir="auto" placeholder="Your script will appear here…"></textarea>
+    <div class="stats"><span id="wWords"></span></div>
+    <label class="fld"><span>Want changes?</span><div class="row"><input id="wFix" class="in" dir="auto" placeholder="e.g. shorter, funnier, add an example…" style="flex:3"><button class="btn" id="wFixGo" style="flex:1">Rewrite</button></div></label>
+    <div class="row">
+      <button class="btn" id="wSave">Save script</button>
+      <button class="btn pri" id="wRec">Save & record</button>
+    </div>
   </div>
 </section>
 
@@ -426,6 +488,120 @@ $('#shareBtn').onclick=async()=>{
 };
 $('#retakeBtn').onclick=()=>{$('#rvVid').pause();openStudio(cur)};
 $('#rvBack').onclick=()=>{$('#rvVid').pause();renderList();show('home')};
+
+/* ---------- AI writer ---------- */
+const MODELS=[['claude-sonnet-5-5','Sonnet (best value)'],['claude-opus-5-5','Opus (best quality)'],['claude-haiku-5-5','Haiku (cheapest)']];
+const G={
+  lang:[['eg','Egyptian Arabic'],['en','English'],['mix','Arabic + English (for learners)']],
+  len:[[30,'30 s'],[60,'1 min'],[120,'2 min'],[300,'5 min']],
+  style:[['lesson','Lesson'],['story','Story'],['tips','Tips'],['promo','Promo'],['free','Free']]
+};
+let A=Object.assign({key:'',model:'claude-sonnet-5-5',about:'Ahmed, teacher of Egyptian Arabic at SpeakLikeAnEgyptian.com',lang:'mix',len:60,style:'lesson'},load('tp.ai',{}));
+const saveA=()=>store('tp.ai',A);
+let convo=[],busy=false,editId=null;
+function renderChips(){
+  document.querySelectorAll('#wForm .chips').forEach(c=>{const g=c.dataset.g;c.innerHTML=G[g].map(([v,t])=>`<button data-v="${v}" class="${String(A[g])===String(v)?'on':''}">${t}</button>`).join('')});
+  $('#kModel').innerHTML=MODELS.map(([v,t])=>`<button data-v="${v}" class="${A.model===v?'on':''}">${t}</button>`).join('');
+  $('#wGo').textContent=A.key?'✨ Write script':'✨ Copy prompt for Claude app';
+}
+$('#wForm').addEventListener('click',e=>{const b=e.target.closest('.chips button');if(!b)return;const g=b.parentNode.dataset.g;A[g]=g==='len'?+b.dataset.v:b.dataset.v;saveA();renderChips()});
+$('#kModel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;A.model=b.dataset.v;saveA();renderChips()});
+$('#wKeyBtn').onclick=()=>{$('#kKey').value=A.key;$('#kAbout').value=A.about;$('#keyBox').classList.toggle('on')};
+$('#kDone').onclick=()=>{A.key=$('#kKey').value.trim();A.about=$('#kAbout').value.trim();saveA();$('#keyBox').classList.remove('on');renderChips();toast(A.key?'Key saved':'No key: prompt-copy mode')};
+
+function sysPrompt(){
+  const lang={eg:'Egyptian colloquial Arabic (عامية مصرية, NOT Modern Standard Arabic), written in Arabic script.',
+    en:'Clear, natural spoken English.',
+    mix:'A mix for learners of Egyptian Arabic: the speaker explains in English, and every Egyptian Arabic word or phrase is written in Arabic script, followed by its meaning in English. Arabic phrases must be real everyday Egyptian colloquial (عامية مصرية), not Modern Standard Arabic.'}[A.lang];
+  const style={lesson:'A short lesson that teaches useful words or phrases with a real-life example.',story:'A short story told in first person, with a clear beginning, twist and ending.',tips:'A list of practical tips, each one short and concrete.',promo:'A friendly promotional video that explains the benefit and invites people to act, without hype.',free:'Whatever format fits the topic best.'}[A.style];
+  const words=Math.round(A.len*2.2);
+  return `You write teleprompter scripts that the speaker will read aloud to camera.
+Speaker: ${A.about||'a content creator'}.
+Language: ${lang}
+Style: ${style}
+Length: about ${words} spoken words (around ${A.len} seconds).
+${$('#wHook').checked?'Open with a strong hook in the first sentence. End with a short call to action (like, follow, or visit the website).':''}
+Rules:
+- Write only what the speaker says out loud. No stage directions, no camera notes, no emojis, no hashtags, no markdown, no bullet symbols, no headings.
+- Short, natural spoken sentences. Put a blank line between paragraphs of 1–3 sentences so the speaker can breathe.
+- Output format, exactly: first line "TITLE: " plus a short title, then one blank line, then the script.`;
+}
+function parseOut(t){const m=t.match(/^\s*TITLE:\s*(.+)\n+/i);return m?{title:m[1].trim(),text:t.slice(m[0].length).trim()}:{title:'',text:t.trim()}}
+function setStatus(m,bad){const s=$('#wStatus');s.textContent=m;s.classList.toggle('bad',!!bad)}
+function wStats(){const w=words($('#wOut').value);$('#wWords').textContent=w?`${w} words · ~${fmt(w/130*60)} to read`:''}
+$('#wOut').addEventListener('input',wStats);
+
+async function callClaude(msgs){
+  busy=true;$('#wGo').disabled=$('#wFixGo').disabled=true;
+  $('#wOutBox').style.display='block';$('#wOut').value='';$('#wTitle').value='';
+  setStatus('Writing…');
+  let full='';
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':A.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:A.model,max_tokens:4000,stream:true,system:sysPrompt(),messages:msgs})});
+    if(!r.ok){
+      let m='';try{m=(await r.json()).error.message}catch(e){}
+      throw new Error({401:'Your API key was not accepted. Check it in AI settings (key icon).',403:'This key is not allowed to do that.',429:'Too many requests or no credit left. Wait a bit or add credit in the Anthropic console.',529:'Claude is busy right now. Try again in a minute.'}[r.status]||`Error ${r.status}: ${m}`);
+    }
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+    for(;;){
+      const {done,value}=await rd.read();if(done)break;
+      buf+=dec.decode(value,{stream:true});
+      const lines=buf.split('\n');buf=lines.pop();
+      for(const l of lines){
+        if(!l.startsWith('data:'))continue;
+        let d;try{d=JSON.parse(l.slice(5))}catch(e){continue}
+        if(d.type==='content_block_delta'&&d.delta&&d.delta.text){full+=d.delta.text;const o=parseOut(full);$('#wTitle').value=o.title;$('#wOut').value=o.text;wStats()}
+        if(d.type==='error')throw new Error(d.error&&d.error.message||'Stream error');
+      }
+    }
+    if(!full.trim())throw new Error('Got an empty answer. Try again.');
+    convo=msgs.concat([{role:'assistant',content:full}]);
+    setStatus('Done. Edit anything, ask for changes, or save it.');
+  }catch(e){
+    setStatus(e.message==='Failed to fetch'?'No connection to Claude. Check your internet and try again.':e.message,true);
+  }
+  busy=false;$('#wGo').disabled=$('#wFixGo').disabled=false;
+}
+function firstMsg(){return [{role:'user',content:'Topic: '+$('#wTopic').value.trim()}]}
+$('#wGo').onclick=async()=>{
+  if(busy)return;
+  if(!$('#wTopic').value.trim()){toast('Write the topic first');$('#wTopic').focus();return}
+  if(A.key){$('#pasteHelp').style.display='none';return callClaude(firstMsg())}
+  const prompt=sysPrompt()+'\n\nTopic: '+$('#wTopic').value.trim();
+  try{await navigator.clipboard.writeText(prompt);$('#pasteHelp').style.display='block'}catch(e){toast('Could not copy. Add an API key instead.')}
+  $('#wOutBox').style.display='block';setStatus('');
+};
+$('#wFixGo').onclick=()=>{
+  if(busy)return;const f=$('#wFix').value.trim();if(!f)return $('#wFix').focus();
+  if(!A.key){toast('Rewrite needs an API key (key icon)');return}
+  const cur={role:'assistant',content:'TITLE: '+($('#wTitle').value||'Script')+'\n\n'+$('#wOut').value};
+  const base=convo.length?convo.slice(0,-1):firstMsg();
+  callClaude(base.concat([cur,{role:'user',content:'Rewrite the whole script with this change: '+f+'\nKeep the same output format.'}]));
+  $('#wFix').value='';
+};
+function saveWriter(){
+  const text=$('#wOut').value.trim();if(!text){toast('Nothing to save yet');return null}
+  const title=$('#wTitle').value.trim()||$('#wTopic').value.trim().slice(0,40)||'AI script';
+  let s=editId&&getS(editId);
+  if(s){s.title=title;s.text=text;s.updated=Date.now()}else{s={id:'s'+Date.now(),title,text,updated:Date.now()};scripts.push(s)}
+  store('tp.scripts',scripts);editId=s.id;return s;
+}
+$('#wSave').onclick=()=>{const s=saveWriter();if(s){toast('Script saved');openEditor(s.id)}};
+$('#wRec').onclick=()=>{const s=saveWriter();if(s)openStudio(s.id)};
+function openWriter(id){
+  editId=id||null;convo=[];renderChips();setStatus('');$('#pasteHelp').style.display='none';$('#keyBox').classList.remove('on');
+  const s=id&&getS(id);
+  if(s&&s.text.trim()){
+    $('#wTopic').value=s.title;$('#wTitle').value=s.title;$('#wOut').value=s.text;$('#wOutBox').style.display='block';wStats();
+    setStatus(A.key?'Tell Claude what to change below.':'');
+  }else{$('#wOutBox').style.display='none';$('#wOut').value='';$('#wTitle').value=''}
+  show('writer');
+  if(!A.key&&!load('tp.aiSeen',false)){store('tp.aiSeen',true);$('#wKeyBtn').click()}
+}
+$('#aiBtn').onclick=()=>{$('#wTopic').value='';openWriter(null)};
+$('#edAi').onclick=()=>{saveEd();openWriter(cur)};
+$('#wBack').onclick=()=>{renderList();editId?openEditor(editId):show('home')};
 
 /* ---------- start ---------- */
 if(!window.isSecureContext)$('#secureWarn').style.display='block';
