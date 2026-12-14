@@ -280,7 +280,7 @@ const getS=id=>scripts.find(s=>s.id===id);
 function openEditor(id){cur=id;const s=getS(id);$('#tTitle').value=s.title;$('#tText').value=s.text;stats();show('edit');if(!s.text)$('#tText').focus()}
 function stats(){const w=words($('#tText').value);$('#sWords').textContent=w+' words';$('#sTime').textContent='~'+fmt(w/130*60)+' to read'}
 function saveEd(){const s=getS(cur);if(!s)return;s.title=$('#tTitle').value.trim();s.text=$('#tText').value;s.updated=Date.now();store('tp.scripts',scripts)}
-$('#tText').addEventListener('input',()=>{stats();saveEd()});
+$('#tText').addEventListener('input',()=>{const m=$('#tText').value.match(/^\s*[#*_ ]*TITLE\s*[:：]\s*(.+?)[*_ ]*\r?\n+/i);if(m){$('#tTitle').value=m[1].trim();$('#tText').value=$('#tText').value.slice(m[0].length).replace(/^\s+/,'');toast('Title moved to the title box')}stats();saveEd()});
 $('#tTitle').addEventListener('input',saveEd);
 $('#edBack').onclick=()=>{saveEd();const s=getS(cur);if(s&&!s.title&&!s.text.trim()){scripts=scripts.filter(x=>x!==s);store('tp.scripts',scripts)}renderList();show('home')};
 let delArm=0;
@@ -526,10 +526,12 @@ Rules:
 - Short, natural spoken sentences. Put a blank line between paragraphs of 1–3 sentences so the speaker can breathe.
 - Output format, exactly: first line "TITLE: " plus a short title, then one blank line, then the script.`;
 }
-function parseOut(t){const m=t.match(/^\s*TITLE:\s*(.+)\n+/i);return m?{title:m[1].trim(),text:t.slice(m[0].length).trim()}:{title:'',text:t.trim()}}
+const TRX=/^\s*[#*_ ]*TITLE\s*[:：]\s*(.+?)[*_ ]*\r?\n+/i;
+function parseOut(t){const m=t.match(TRX);return m?{title:m[1].trim(),text:t.slice(m[0].length).trim()}:{title:'',text:t.trim()}}
+function pullTitle(box,title,after){const m=box.value.match(TRX);if(!m)return;title.value=m[1].trim();box.value=box.value.slice(m[0].length).replace(/^\s+/,'');after&&after();toast('Title moved to the title box')}
 function setStatus(m,bad){const s=$('#wStatus');s.textContent=m;s.classList.toggle('bad',!!bad)}
 function wStats(){const w=words($('#wOut').value);$('#wWords').textContent=w?`${w} words · ~${fmt(w/130*60)} to read`:''}
-$('#wOut').addEventListener('input',wStats);
+$('#wOut').addEventListener('input',()=>{if(!busy)pullTitle($('#wOut'),$('#wTitle'));wStats()});
 
 async function callClaude(msgs){
   busy=true;$('#wGo').disabled=$('#wFixGo').disabled=true;
